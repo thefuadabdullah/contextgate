@@ -1,0 +1,33 @@
+{
+  "name": "contextgate",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ContextGate — Production AI Knowledge & Approval Engine",
+  "packageManager": "pnpm@11.18.0",
+  "scripts": {
+    "predev": "pnpm --filter @contextgate/shared build && pnpm --filter @contextgate/config build && pnpm --filter @contextgate/ai build && pnpm --filter @contextgate/db build && pnpm --filter @contextgate/api build",
+    "dev": "turbo run dev --parallel --filter=@contextgate/api --filter=@contextgate/web",
+    "build": "pnpm predev && turbo run build --filter=@contextgate/web",
+    "lint": "turbo run lint --filter=@contextgate/shared --filter=@contextgate/ai --filter=@contextgate/api --filter=@contextgate/web",
+    "typecheck": "turbo run typecheck --filter=@contextgate/shared --filter=@contextgate/config --filter=@contextgate/ai --filter=@contextgate/db --filter=@contextgate/api --filter=@contextgate/web",
+    "test": "turbo run test --filter=@contextgate/shared --filter=@contextgate/ai --filter=@contextgate/api",
+    "test:e2e": "pnpm --filter @contextgate/web test:e2e",
+    "eval": "pnpm --filter @contextgate/evals start",
+    "smoke": "pnpm --filter @contextgate/api exec tsx ../../scripts/smoke-showcase.ts",
+    "db:generate": "pnpm --filter @contextgate/db generate",
+    "db:migrate": "pnpm --filter @contextgate/db migrate:dev",
+    "db:push": "pnpm --filter @contextgate/db push",
+    "db:seed": "pnpm --filter @contextgate/db seed",
+    "db:setup": "pnpm db:push && pnpm db:seed",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "postinstall": "pnpm db:generate"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

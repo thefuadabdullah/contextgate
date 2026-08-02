@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f4f2ee;
+  --bg-elevated: #fffcf8;
+  --bg-muted: #ebe7e0;
+  --border: #d9d2c8;
+  --border-strong: #b7aea1;
+  --text: #1c1916;
+  --text-muted: #6b645c;
+  --accent: #0f4c5c;
+  --accent-soft: #d7e6ea;
+  --danger: #8b2e2e;
+  --danger-soft: #f3e0e0;
+  --warning: #8a5a12;
+  --warning-soft: #f4e6cf;
+  --success: #1f5c3a;
+  --success-soft: #d9ebe1;
+  --info: #2a4a7a;
+  --info-soft: #dce5f2;
+  --sidebar: #171412;
+  --sidebar-text: #f2ebe3;
+  --sidebar-muted: #a79f95;
+  --focus: #0f4c5c;
+  --radius: 10px;
+  --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Fraunces", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #e7efe8 0%, transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, #e5eef2 0%, transparent 50%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds & caches
+dist/
+.next/
+.turbo/
+out/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env*.example
+
+# Local databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+packages/db/data/
+
+# Logs & temp
+*.log
+npm-debug.log*
+pnpm-debug.log*
+logs/
+tmp/
+temp/
+
+# Uploads & local storage
+uploads/
+apps/api/uploads/
+**/uploads/
+
+# Test / E2E artifacts
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/blob-report/
+playwright/.cache/
+evals/results/*.json
+!evals/results/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Misc
+*.pem
+*.key
+.vercel

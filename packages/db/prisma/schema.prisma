@@ -1,0 +1,570 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships         OrganizationMembership[]
+  invitationsSent     Invitation[]             @relation("InvitationInviter")
+  documentsUploaded   Document[]               @relation("DocumentUploader")
+  conversations       Conversation[]
+  messages            Message[]
+  aiRuns              AIRun[]
+  approvalRequests    ApprovalRequest[]        @relation("ApprovalRequester")
+  approvalDecisions   ApprovalDecision[]
+  auditLogs           AuditLog[]
+  usageRecords        AIUsageRecord[]
+  toolExecutions      ToolExecution[]
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships   OrganizationMembership[]
+  workspaces    Workspace[]
+  invitations   Invitation[]
+  documents     Document[]
+  conversations Conversation[]
+  aiRuns        AIRun[]
+  approvalRules ApprovalRule[]
+  approvals     ApprovalRequest[]
+  auditLogs     AuditLog[]
+  usageRecords  AIUsageRecord[]
+  customers     Customer[]
+  toolConfigs   ToolConfiguration[]
+  evaluations   EvaluationRun[]
+}
+
+model OrganizationMembership {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Workspace {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  slug           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization  Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documents     Document[]
+  conversations Conversation[]
+  aiRuns        AIRun[]
+  approvals     ApprovalRequest[]
+  auditLogs     AuditLog[]
+  usageRecords  AIUsageRecord[]
+  approvalRules ApprovalRule[]
+  customers     Customer[]
+  evaluations   EvaluationRun[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+model Invitation {
+  id             String    @id @default(cuid())
+  organizationId String
+  email          String
+  role           String
+  token          String    @unique
+  invitedById    String
+  acceptedAt     DateTime?
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InvitationInviter", fields: [invitedById], references: [id])
+
+  @@index([organizationId, email])
+}
+
+model Document {
+  id             String   @id @default(cuid())
+  organizationId String
+  workspaceId    String
+  name           String
+  slug           String
+  mimeType       String
+  fileName       String
+  storageKey     String
+  sizeBytes      Int
+  status         String   @default("UPLOADED")
+  errorMessage   String?
+  chunkCount     Int      @default(0)
+  uploadedById   String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  uploadedBy   User                 @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  chunks       DocumentChunk[]
+  accessRules  DocumentAccessRule[]
+  ingestionJobs IngestionJob[]
+  retrievalResults RetrievalResult[]
+
+  @@unique([workspaceId, slug])
+  @@index([organizationId, workspaceId, status])
+}
+
+model DocumentAccessRule {
+  id          String   @id @default(cuid())
+  documentId  String
+  subjectType String
+  subjectId   String?
+  role        String?
+  createdAt   DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([subjectType, subjectId])
+}
+
+model DocumentChunk {
+  id             String   @id @default(cuid())
+  documentId     String
+  organizationId String
+  workspaceId    String
+  chunkIndex     Int
+  content        String
+  tokenCount     Int
+  page           Int?
+  section        String?
+  embeddingJson  String
+  searchText     String
+  metadataJson   String   @default("{}")
+  createdAt      DateTime @default(now())
+
+  document         Document          @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  retrievalResults RetrievalResult[]
+  citations        Citation[]
+
+  @@unique([documentId, chunkIndex])
+  @@index([organizationId, workspaceId])
+  @@index([documentId])
+}
+
+model IngestionJob {
+  id         String    @id @default(cuid())
+  documentId String
+  status     String    @default("QUEUED")
+  attempts   Int       @default(0)
+  error      String?
+  startedAt  DateTime?
+  completedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+model Conversation {
+  id             String   @id @default(cuid())
+  organizationId String
+  workspaceId    String
+  userId         String
+  title          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages     Message[]
+  aiRuns       AIRun[]
+
+  @@index([workspaceId, userId, updatedAt])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  userId         String?
+  role           String
+  content        String
+  metadataJson   String   @default("{}")
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id])
+  aiRuns       AIRun[]
+  citations    Citation[]
+
+  @@index([conversationId, createdAt])
+}
+
+model AIRun {
+  id             String    @id @default(cuid())
+  organizationId String
+  workspaceId    String
+  conversationId String
+  messageId      String?
+  userId         String
+  status         String    @default("QUEUED")
+  queryType      String?
+  question       String
+  model          String
+  decisionJson   String?
+  errorCode      String?
+  errorMessage   String?
+  startedAt      DateTime  @default(now())
+  completedAt    DateTime?
+  durationMs     Int?
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace        Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversation     Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message          Message?          @relation(fields: [messageId], references: [id])
+  user             User              @relation(fields: [userId], references: [id])
+  events           TraceEvent[]
+  retrievalResults RetrievalResult[]
+  citations        Citation[]
+  approvalRequests ApprovalRequest[]
+  toolExecutions   ToolExecution[]
+  usageRecords     AIUsageRecord[]
+
+  @@index([workspaceId, startedAt])
+  @@index([userId, startedAt])
+  @@index([status])
+}
+
+model TraceEvent {
+  id          String    @id @default(cuid())
+  runId       String
+  sequence    Int
+  stage       String
+  status      String
+  summary     String
+  metadataJson String   @default("{}")
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  durationMs  Int?
+
+  run AIRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, sequence])
+  @@index([runId])
+}
+
+model RetrievalResult {
+  id            String  @id @default(cuid())
+  runId         String
+  documentId    String
+  chunkId       String
+  vectorScore   Float
+  keywordScore  Float
+  fusedScore    Float
+  rerankerScore Float?
+  rank          Int
+  selected      Boolean @default(false)
+
+  run      AIRun         @relation(fields: [runId], references: [id], onDelete: Cascade)
+  document Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunk    DocumentChunk @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@index([runId, rank])
+}
+
+model Citation {
+  id           String  @id @default(cuid())
+  runId        String
+  messageId    String?
+  documentId   String
+  documentName String
+  chunkId      String
+  page         Int?
+  section      String?
+  quote        String?
+
+  run     AIRun          @relation(fields: [runId], references: [id], onDelete: Cascade)
+  message Message?       @relation(fields: [messageId], references: [id])
+  chunk   DocumentChunk  @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+}
+
+model ToolConfiguration {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String
+  enabled        Boolean  @default(true)
+  riskLevel      String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+}
+
+model ApprovalRule {
+  id             String   @id @default(cuid())
+  organizationId String
+  workspaceId    String?
+  name           String
+  toolName       String
+  minAmount      Float?
+  maxAmount      Float?
+  requiredRole   String
+  priority       Int      @default(100)
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace?   @relation(fields: [workspaceId], references: [id])
+  approvals    ApprovalRequest[]
+
+  @@index([organizationId, toolName, enabled])
+}
+
+model ApprovalRequest {
+  id               String    @id @default(cuid())
+  organizationId   String
+  workspaceId      String
+  runId            String
+  requesterId      String
+  toolName         String
+  argumentsJson    String
+  snapshotJson     String
+  status           String    @default("PENDING")
+  requiredRole     String
+  riskLevel        String
+  approvalRuleId   String?
+  idempotencyKey   String    @unique
+  expiresAt        DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  run          AIRun             @relation(fields: [runId], references: [id], onDelete: Cascade)
+  requester    User              @relation("ApprovalRequester", fields: [requesterId], references: [id])
+  approvalRule ApprovalRule?     @relation(fields: [approvalRuleId], references: [id])
+  decisions    ApprovalDecision[]
+  executions   ToolExecution[]
+
+  @@index([workspaceId, status, createdAt])
+  @@index([requesterId])
+}
+
+model ApprovalDecision {
+  id                String   @id @default(cuid())
+  approvalRequestId String
+  decidedById       String
+  decision          String
+  comment           String?
+  createdAt         DateTime @default(now())
+
+  approvalRequest ApprovalRequest @relation(fields: [approvalRequestId], references: [id], onDelete: Cascade)
+  decidedBy       User            @relation(fields: [decidedById], references: [id])
+
+  @@index([approvalRequestId])
+}
+
+model ToolExecution {
+  id                String    @id @default(cuid())
+  organizationId    String
+  workspaceId       String
+  runId             String?
+  approvalRequestId String?
+  userId            String
+  toolName          String
+  argumentsJson     String
+  resultJson        String?
+  status            String    @default("PENDING")
+  idempotencyKey    String    @unique
+  errorMessage      String?
+  startedAt         DateTime  @default(now())
+  completedAt       DateTime?
+
+  run             AIRun?           @relation(fields: [runId], references: [id])
+  approvalRequest ApprovalRequest? @relation(fields: [approvalRequestId], references: [id])
+  user            User             @relation(fields: [userId], references: [id])
+
+  @@index([toolName, status])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  workspaceId    String?
+  actorUserId    String?
+  eventType      String
+  entityType     String
+  entityId       String
+  metadataJson   String   @default("{}")
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace?   @relation(fields: [workspaceId], references: [id])
+  actor        User?        @relation(fields: [actorUserId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([eventType, createdAt])
+}
+
+model AIUsageRecord {
+  id               String   @id @default(cuid())
+  organizationId   String
+  workspaceId      String
+  userId           String
+  runId            String?
+  provider         String
+  model            String
+  operationType    String
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  embeddingTokens  Int      @default(0)
+  totalTokens      Int      @default(0)
+  estimatedCostUsd Float    @default(0)
+  latencyMs        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+  run          AIRun?       @relation(fields: [runId], references: [id])
+
+  @@index([workspaceId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Customer {
+  id             String   @id @default(cuid())
+  organizationId String
+  workspaceId    String
+  externalId     String
+  name           String
+  email          String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payments     Payment[]
+  refunds      Refund[]
+  credits      AccountCredit[]
+  escalations  SupportEscalation[]
+
+  @@unique([workspaceId, externalId])
+}
+
+model Payment {
+  id         String   @id @default(cuid())
+  customerId String
+  externalId String   @unique
+  amount     Float
+  currency   String   @default("USD")
+  status     String   @default("PAID")
+  paidAt     DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  refunds  Refund[]
+
+  @@index([customerId])
+}
+
+model Refund {
+  id             String   @id @default(cuid())
+  customerId     String
+  paymentId      String
+  externalId     String   @unique
+  amount         Float
+  currency       String
+  status         String
+  reason         String
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  payment  Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([paymentId])
+  @@index([customerId])
+}
+
+model AccountCredit {
+  id             String   @id @default(cuid())
+  customerId     String
+  externalId     String   @unique
+  amount         Float
+  currency       String
+  reason         String
+  status         String
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model SupportEscalation {
+  id             String   @id @default(cuid())
+  customerId     String
+  externalId     String   @unique
+  priority       String
+  summary        String
+  status         String   @default("OPEN")
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model EvaluationRun {
+  id             String   @id @default(cuid())
+  organizationId String
+  workspaceId    String
+  status         String
+  summaryJson    String
+  createdAt      DateTime @default(now())
+  completedAt    DateTime?
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  results      EvaluationCaseResult[]
+}
+
+model EvaluationCaseResult {
+  id               String  @id @default(cuid())
+  evaluationRunId  String
+  caseId           String
+  passed           Boolean
+  metricsJson      String
+  detailsJson      String  @default("{}")
+
+  evaluationRun EvaluationRun @relation(fields: [evaluationRunId], references: [id], onDelete: Cascade)
+
+  @@index([evaluationRunId])
+}
