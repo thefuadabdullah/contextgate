@@ -7,7 +7,7 @@
 [![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)](#tech-stack)
 [![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933?logo=node.js&logoColor=white)](#local-development)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![CI](https://github.com/FuadAbdullah97/contextgate/actions/workflows/ci.yml/badge.svg)](https://github.com/FuadAbdullah97/contextgate/actions/workflows/ci.yml)
+[![CI](https://github.com/thefuadabdullah/contextgate/actions/workflows/ci.yml/badge.svg)](https://github.com/thefuadabdullah/contextgate/actions/workflows/ci.yml)
 
 ContextGate is a multi-tenant AI knowledge and action system that combines permission-aware RAG, grounded citations, structured policy evaluation, human approval, safe tool execution, and end-to-end AI execution tracing.
 
